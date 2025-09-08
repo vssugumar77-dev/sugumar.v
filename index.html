@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simple Portfolio with 3D Background</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Roboto+Slab:wght@400;700&display=swap" rel="stylesheet" />
+
+  <!-- Vanta.js & Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.net.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      overflow-x: hidden;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    #vanta-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+
+    body {
+      color: #222;
+      line-height: 1.6;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    body.dark {
+      color: #eee;
+    }
+
+    header {
+      background: rgba(0, 0, 0, 0.75);
+      color: white;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      flex-wrap: wrap;
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      margin-left: 1.5rem;
+      font-weight: 600;
+      transition: color 0.3s, transform 0.3s;
+      position: relative;
+    }
+
+    nav a:hover,
+    nav a:focus {
+      color: #61dafb;
+      transform: scale(1.1);
+    }
+
+    nav a::after {
+      content: '';
+      position: absolute;
+      width: 0%;
+      height: 2px;
+      background: #61dafb;
+      left: 0;
+      bottom: -4px;
+      transition: width 0.3s ease;
+    }
+
+    nav a:hover::after,
+    nav a:focus::after {
+      width: 100%;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    section {
+      margin-bottom: 3rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid rgba(0,0,0,0.1);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 10px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    body.dark section {
+      background: rgba(0, 0, 0, 0.6);
+      border-color: rgba(255,255,255,0.2);
+    }
+
+    section.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    section h2, section h3 {
+      font-family: 'Roboto Slab', serif;
+      margin-bottom: 1rem;
+      background: linear-gradient(to right, #ff7e5f, #feb47b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    body.dark section h2, body.dark section h3 {
+      background: linear-gradient(to right, #00c6ff, #0072ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    ul {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    li {
+      margin-bottom: 0.5rem;
+    }
+
+    .btn-toggle {
+      cursor: pointer;
+      background: transparent;
+      border: 2px solid white;
+      color: white;
+      padding: 0.3rem 0.7rem;
+      border-radius: 5px;
+      font-weight: 600;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    .btn-toggle:hover,
+    .btn-toggle:focus {
+      background-color: white;
+      color: #333;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1rem;
+      background: rgba(0, 0, 0, 0.75);
+      color: white;
+      margin-top: 3rem;
+      font-size: 0.95rem;
+    }
+
+    [data-tooltip] {
+      position: relative;
+      cursor: help;
+      border-bottom: 1px dotted currentColor;
+    }
+
+    [data-tooltip]::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: 125%;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #333;
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      font-size: 0.75rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 20;
+    }
+
+    [data-tooltip]:hover::after,
+    [data-tooltip]:focus::after {
+      opacity: 1;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      nav {
+        margin-top: 0.5rem;
+      }
+      nav a {
+        margin-left: 0;
+        margin-right: 1rem;
+      }
+    }
+
+    .hd-heading {
+      font-family: 'Roboto Slab', serif;
+      font-weight: 900;
+      font-size: 2.5rem;
+      color: #00ff00;
+      letter-spacing: 0.1em;
+      user-select: none;
+      text-transform: uppercase;
+      padding: 0.3em 0.6em;
+      background: black;
+      border: 3px solid #00ff00;
+      border-radius: 8px;
+      width: fit-content;
+      margin: 1rem auto;
+      box-shadow: 0 0 8px #00ff00;
+      position: relative;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="vanta-bg"></div>
+
+  <header>
+    <h1 class="hd-heading">v sugumar❤️</h1>
+    
+    <nav>
+      <a href="#home">Home😍</a>
+      <a href="#about">About🙋🏻‍♂️</a>
+      <a href="#resume">Resume🎫</a>
+      <a href="#contact">Contact📞</a>
+    </nav>
+    <button class="btn-toggle" id="darkModeToggle">Dark Mode</button>
+  </header>
+
+  <main>
+    <section id="greeting" tabindex="0">
+      <h2>Hello!</h2>
+      <p id="greeting-text"></p>
+    </section>
+
+    <section id="home" tabindex="0">
+      <h2>Welcome</h2>
+      <p>Hello!😍 It's me Sugumar🙋🏻‍♂️, I'm a web developer passionate about creating clean and modern websites. Explore my work and feel free to contact me.</p>
+    </section>
+
+    <section id="about" tabindex="0">
+      <h2>About Me🤟🏼</h2>
+      <p>I specialize in frontend development using HTML, CSS, and JavaScript. I enjoy learning new technologies and solving problems with code.</p>
+    </section>
+
+    <section id="resume" tabindex="0">
+      <h2>Resume🧿</h2>
+
+      <h3>Biodata</h3>
+      <ul>
+        <li><strong>Full Name:</strong> V Sugumar</li>
+        <li><strong>Gender:</strong> Male</li>
+        <li><strong>Date of Birth:</strong> 03-02-2006</li>
+        <li><strong>Father Name:</strong> Venkatesan</li>
+        <li><strong>Address:</strong> Sholinghur, Ranipet, Tamil Nadu</li>
+        <li><strong>Languages:</strong> English, Tamil</li>
+        <li><strong>Hobbies:</strong> Reading, Traveling</li>
+      </ul>
+
+      <h3>Education</h3>
+      <ul>
+        <li><strong>Bachelor of Computer Application (Pursuing)</strong>, Thiruvalluvar University</li>
+        <li><strong>HSC</strong>, Gangaadaraa Matric Hr. Sec School</li>
+        <li><strong>SSLC</strong>, Queen Mary's Matric Hr. Sec School</li>
+      </ul>
+
+      <h3>Skills</h3>
+      <ul>
+        <li>HTML, CSS, JavaScript</li>
+      </ul>
+    </section>
+
+    <section id="contact" tabindex="0">
+      <h2>Contact Me📞</h2>
+      <p>You can reach me at <a href="mailto:vs.sugumar77@gmail.com" data-tooltip="Send me an email">vs.sugumar77@gmail.com</a>.</p>
+      <p>Mobile: <a href="tel:+919159323015" data-tooltip="Call me">+91 91593 23015</a></p>
+      <p>Alternate Mobile: <a href="tel:+917092335228" data-tooltip="Call my alternate number">+91 70923 35228</a></p>
+    </section>
+  </main>
+
+  <footer>
+    Made with ❤️ by Sugumar<br>&copy; 2025 Sugumar. All rights reserved.
+  </footer>
+
+  <script>
+    // Vanta.js Background Init
+    VANTA.NET({
+      el: "#vanta-bg",
+      mouseControls: true,
+      touchControls: true,
+      gyroControls: false,
+      minHeight: 200.00,
+      minWidth: 200.00,
+      scale: 1.0,
+      scaleMobile: 1.0,
+      color: 0x00ffcc,
+      backgroundColor: 0x0d0d0d
+    });
+
+    // Dark mode toggle
+    const darkToggle = document.getElementById('darkModeToggle');
+    darkToggle.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      darkToggle.textContent = document.body.classList.contains('dark') ? 'Light Mode' : 'Dark Mode';
+    });
+
+    // Smooth scroll
+    document.querySelectorAll('nav a').forEach(link => {
+      link.addEventListener('click', e => {
+        e.preventDefault();
+        const targetId = link.getAttribute('href').substring(1);
+        const target = document.getElementById(targetId);
+        if (target) {
+          window.scrollTo({
+            top: target.offsetTop - 60,
+            behavior: 'smooth'
+          });
+          target.focus();
+        }
+      });
+    });
+
+    // Reveal on scroll
+    const sections = document.querySelectorAll('main section');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+
+    sections.forEach(section => observer.observe(section));
+
+    // Dynamic Greeting
+    function updateGreeting() {
+      const greetingText = document.getElementById('greeting-text');
+      const hour = new Date().getHours();
+
+      const greeting =
+        hour >= 5 && hour < 12 ? "Good Morning ☀️" :
+        hour >= 12 && hour < 17 ? "Good Afternoon 🌤️" :
+        hour >= 17 && hour < 21 ? "Good Evening 🌆" :
+        "Good Night 🌙";
+
+      greetingText.textContent = greeting;
+    }
+
+    updateGreeting();
+  </script>
+</body>
+</html>
